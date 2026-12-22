@@ -50,11 +50,11 @@ baseline numbers here were built from a public Hugging Face mirror
 That mirror is a third-party re-processing of the same underlying dataset whose
 exact fidelity I could not verify. `src/data_prep.py` therefore supports **both**
 sources with an identical interface: the default `data.source: original` path
-reconstructs threads from the flat `twcs.csv` reply graph directly (which is what
-the assignment describes), and `data.source: mirror` reproduces what was used to
-build the golden set. The golden labels live on tweet *text*, so they evaluate the
-same systems under either source; re-run `make data` on the original before
-finalising the numbers you submit.
+reconstructs threads from the flat `twcs.csv` reply graph directly, and
+`data.source: mirror` reproduces what was used to build the golden set. The
+golden labels live on tweet *text*, so they evaluate the same systems under
+either source; re-run `python -m src.data_prep` with the original CSV if Kaggle
+credentials are available.
 
 ## 2. Results vs. two baselines
 

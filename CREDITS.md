@@ -31,14 +31,14 @@ not knowing is the actual violation.
 - `pandas`, `pyarrow`, `numpy`, `scikit-learn` (TfidfVectorizer, LogisticRegression,
   precision/recall/F1), `PyYAML`, `requests`, `structlog`, `pytest` — standard OSS.
 - No copied code snippets or prompt templates beyond general library usage. The
-  LLM prompts are written from scratch for this assignment.
+  LLM prompts are written from scratch for this benchmark.
 
 ## Prompt / method influences
 
 - The rubric-style LLM-as-judge (dimension scores 1–5 + a human-agreement check)
   follows the common "LLM-as-judge" evaluation pattern (e.g. Zheng et al., *Judging
   LLM-as-a-Judge with MT-Bench and Chatbot Arena*, 2023). We implement it minimally
-  and add a quantitative judge-vs-human calibration, per the assignment.
+  and add a quantitative judge-vs-human calibration check.
 - The "trivial vs simple baseline" framing and the cost-weighted escalation error
   asymmetry are standard evaluation practice, adapted to this task.
 

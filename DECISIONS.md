@@ -36,10 +36,10 @@ Non-obvious calls, one decision + one "why" each.
    tier was out of quota at build time; the separate persona is a partial mitigation.
    Stated in the report, not left implicit.
 
-8. **Retrieval = TF-IDF cosine, not a dense embedder or full RAG.** The assignment
-   says "embedding similarity is enough"; TF-IDF is deterministic, dependency-light,
-   fast, and cacheable. Swapping to sentence-transformers is a one-line change in
-   `ground.py` (listed as a next-week item).
+8. **Retrieval = TF-IDF cosine baseline + dense `BAAI/bge-small-en-v1.5` ablation.**
+   TF-IDF is deterministic, dependency-light, fast, and cacheable; we benchmark
+   it directly against local dense embeddings (`BAAI/bge-small-en-v1.5`) in
+   `eval/run_model_ladder.py`.
 
 9. **Grounding corpus = resolved threads whose last support reply is ≥20 chars.**
    Filtering out bare "DM us" boilerplate keeps retrieval on *substantive* resolutions
@@ -72,8 +72,8 @@ Non-obvious calls, one decision + one "why" each.
     eval harness consumes the exact same structured output.
 
 16. **Support both the original `twcs.csv` and the mirror, defaulting to the original.**
-    The assignment's source is the flat Kaggle CSV, but the build environment had no
-    Kaggle access, so the golden set was built from a public mirror. `data_prep.py`
-    reconstructs threads from the raw reply graph by default (matching the brief) and
-    keeps the mirror as a documented fallback — same interface, so the golden labels
-    (which live on tweet text) evaluate the same systems either way.
+    `data_prep.py` reconstructs threads from the raw Kaggle `twcs.csv` reply graph
+    by default and keeps the public Hugging Face mirror as a documented fallback
+    (used to construct the golden set when Kaggle credentials were unavailable) —
+    same interface, so the golden labels (which live on tweet text) evaluate the
+    same systems either way.

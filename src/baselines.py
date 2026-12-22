@@ -1,7 +1,7 @@
 """Baselines.
 
-Two baselines are required by the assignment and both are evaluated on the same
-golden test set as the LLM pipeline:
+Two deterministic baselines are evaluated on the same held-out golden test set
+as the dense-embedding classifiers and the LLM pipeline:
 
 - TrivialBaseline: majority-class intent + one canned reply + always auto-handle
   (auto-handle is the majority escalation class, so this is the "beat this or
