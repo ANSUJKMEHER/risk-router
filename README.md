@@ -106,8 +106,8 @@ Amazon and Apple replies are dominated by `"DM us"` boilerplate; VirginTrains pr
 
 ```powershell
 # Setup
-git clone https://github.com/ANSUJKMEHER/hiver.git
-cd hiver
+git clone https://github.com/ANSUJKMEHER/risk-router.git
+cd risk-router
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"

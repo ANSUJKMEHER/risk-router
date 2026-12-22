@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hiver-support-agent"
+name = "risk-router"
 version = "0.1.0"
-description = "AI support agent for one brand on Twitter: intent classification, grounded reply drafting, and escalation decision."
+description = "Cost-weighted AI risk routing and grounded LLM evaluation harness: 5-rung baseline ladder, McNemar tests, selective prediction, and blind human judge calibration."
 requires-python = ">=3.11"
 dependencies = [
     "pandas>=2.0",
