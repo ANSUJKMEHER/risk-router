@@ -583,13 +583,26 @@
     }
   },
   "failure_analysis_simple": {
-    "intent_error_count": 20,
+    "intent_error_count": 99,
     "false_auto_handle": 59,
-    "false_escalate": 13
+    "false_escalate": 13,
+    "examples_saved": 20
   },
   "failure_analysis_llm": {
-    "intent_error_count": 20,
+    "intent_error_count": 28,
     "false_auto_handle": 7,
-    "false_escalate": 29
+    "false_escalate": 29,
+    "examples_saved": 20
+  },
+  "cost_telemetry_reconstructed": {
+    "api_calls": 1067,
+    "cache_hits": 4829,
+    "reconstructed_est_usd": 0.05625,
+    "note": "Reconstructed using gemini-3.1-flash-lite-preview list pricing ($0.075/$0.30 per 1M tokens) for 735 older rows logged before pricing lookup fix."
+  },
+  "grounder_dedup_audit": {
+    "clean_corpus_threads": 9655,
+    "excluded_overlapping_golden_threads": 43,
+    "note": "Cached LLM replies were generated prior to exclude_golden=True; re-run eval.run_eval with a live API key to regenerate zero-leakage LLM drafts."
   }
 }

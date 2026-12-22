@@ -16,7 +16,9 @@ like a bare "DM us".
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
+from typing import Iterable
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -24,14 +26,28 @@ from sklearn.metrics.pairwise import cosine_similarity
 from src.config import load_config
 
 
+def _normalize_text(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").lower().strip())
+
+
 class Grounder:
-    def __init__(self, processed_path: str, k: int = 3, min_reply_len: int = 20):
+    def __init__(
+        self,
+        processed_path: str,
+        k: int = 3,
+        min_reply_len: int = 20,
+        exclude_texts: Iterable[str] | None = None,
+        exclude_thread_ids: Iterable[str] | None = None,
+    ):
         self.k = k
         self.min_reply_len = min_reply_len
         self.corpus: list[dict] = []
         self._texts: list[str] = []
         self._vectorizer: TfidfVectorizer | None = None
         self._matrix = None
+        self._exclude_texts = {_normalize_text(t) for t in (exclude_texts or []) if t}
+        self._exclude_thread_ids = {str(tid) for tid in (exclude_thread_ids or []) if tid is not None}
+        self.excluded_count = 0
         self._build(processed_path)
 
     def _build(self, processed_path: str) -> None:
@@ -39,6 +55,12 @@ class Grounder:
             for line in f:
                 rec = json.loads(line)
                 if not rec["resolved"] or rec["n_support"] < 1:
+                    continue
+                if str(rec.get("thread_id")) in self._exclude_thread_ids:
+                    self.excluded_count += 1
+                    continue
+                if _normalize_text(rec.get("first_customer", "")) in self._exclude_texts:
+                    self.excluded_count += 1
                     continue
                 last_support = next((t["text"] for t in reversed(rec["turns"]) if t["role"] == "support"), "")
                 if len(last_support) < self.min_reply_len:
@@ -79,6 +101,29 @@ class Grounder:
         }
 
 
-def build_grounder(cfg: dict | None = None) -> Grounder:
+def build_grounder(cfg: dict | None = None, exclude_golden: bool = True) -> Grounder:
+    """Build a Grounder, excluding golden dev/test messages by normalized text and thread_id
+    to prevent train/eval retrieval leakage."""
     cfg = cfg or load_config()
-    return Grounder(cfg["data"]["processed_path"], k=cfg["grounding"]["k"])
+    exclude_texts: list[str] = []
+    exclude_ids: list[str] = []
+    if exclude_golden:
+        gdir = Path(cfg["data"]["golden_path"]).parent
+        for fname in ("golden_dev.jsonl", "golden_test.jsonl", "golden_set.jsonl"):
+            fpath = gdir / fname
+            if fpath.exists():
+                with open(fpath, encoding="utf-8") as f:
+                    for line in f:
+                        if not line.strip():
+                            continue
+                        rec = json.loads(line)
+                        if rec.get("text"):
+                            exclude_texts.append(rec["text"])
+                        if rec.get("thread_id") is not None:
+                            exclude_ids.append(str(rec["thread_id"]))
+    return Grounder(
+        cfg["data"]["processed_path"],
+        k=cfg["grounding"]["k"],
+        exclude_texts=exclude_texts,
+        exclude_thread_ids=exclude_ids,
+    )

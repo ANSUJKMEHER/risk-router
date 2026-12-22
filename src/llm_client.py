@@ -40,8 +40,20 @@ _load_dotenv()
 _PRICE_PER_1M = {
     "gpt-4o-mini": {"input": 0.15, "output": 0.60},
     "gpt-4o": {"input": 2.50, "output": 10.00},
+    "gemini-3.1-flash-lite-preview": {"input": 0.075, "output": 0.30},
     "models/gemini-3.1-flash-lite-preview": {"input": 0.075, "output": 0.30},
+    "gemini-2.5-flash": {"input": 0.15, "output": 0.60},
+    "models/gemini-2.5-flash": {"input": 0.15, "output": 0.60},
+    "gemini-2.0-flash": {"input": 0.10, "output": 0.40},
+    "models/gemini-2.0-flash": {"input": 0.10, "output": 0.40},
 }
+
+
+def lookup_pricing(model: str) -> dict[str, float]:
+    if model in _PRICE_PER_1M:
+        return _PRICE_PER_1M[model]
+    stripped = model.removeprefix("models/")
+    return _PRICE_PER_1M.get(stripped, {"input": 0.0, "output": 0.0})
 
 
 def estimate_tokens(text: str) -> int:
@@ -94,8 +106,9 @@ class LLMClient:
         mt = self.max_tokens if max_tokens is None else max_tokens
         key = self._key(self.model, system, user, temp)
 
+        t0 = time.perf_counter()
         if key in self._cache:
-            self._log_cost("cache_hit", 0, 0)
+            self._log_cost("cache_hit", 0, 0, latency_ms=(time.perf_counter() - t0) * 1000.0)
             return self._cache[key]
 
         if not self.api_key:
@@ -136,7 +149,8 @@ class LLMClient:
                 usage = data.get("usage", {})
                 self._append_cache(key, content)
                 self._log_cost("api", usage.get("prompt_tokens", estimate_tokens(system + user)),
-                               usage.get("completion_tokens", estimate_tokens(content)))
+                               usage.get("completion_tokens", estimate_tokens(content)),
+                               latency_ms=(time.perf_counter() - t0) * 1000.0)
                 time.sleep(1)  # throttle: 1 call/s to avoid rate-limit bursts
                 return content
             except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
@@ -150,13 +164,16 @@ class LLMClient:
         with self.cache_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps({"key": key, "response": response}) + "\n")
 
-    def _log_cost(self, kind: str, in_tokens: int, out_tokens: int) -> None:
-        in_cost = in_tokens / 1e6 * _PRICE_PER_1M.get(self.model, {"input": 0, "output": 0})["input"]
-        out_cost = out_tokens / 1e6 * _PRICE_PER_1M.get(self.model, {"input": 0, "output": 0})["output"]
+    def _log_cost(self, kind: str, in_tokens: int, out_tokens: int, latency_ms: float = 0.0) -> None:
+        rates = lookup_pricing(self.model)
+        in_cost = in_tokens / 1e6 * rates["input"]
+        out_cost = out_tokens / 1e6 * rates["output"]
         with self.cost_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps({
                 "ts": time.time(), "model": self.model, "role": self.role, "kind": kind,
-                "in_tokens": in_tokens, "out_tokens": out_tokens, "est_usd": in_cost + out_cost,
+                "in_tokens": in_tokens, "out_tokens": out_tokens,
+                "est_usd": round(in_cost + out_cost, 8),
+                "latency_ms": round(latency_ms, 2),
             }) + "\n")
 
     def _env_hint(self) -> str:

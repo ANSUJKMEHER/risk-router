@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 
 
-def intent_errors(preds: list[dict], gold: list[dict], limit: int = 20) -> list[dict]:
+def intent_errors(preds: list[dict], gold: list[dict], limit: int | None = 20) -> list[dict]:
     out = []
     for p, g in zip(preds, gold):
         if p["intent"] != g["intent"]:
@@ -19,7 +19,11 @@ def intent_errors(preds: list[dict], gold: list[dict], limit: int = 20) -> list[
                 "true": g["intent"],
                 "pred": p["intent"],
             })
-    return out[:limit]
+    return out if limit is None else out[:limit]
+
+
+def count_intent_errors(preds: list[dict], gold: list[dict]) -> int:
+    return sum(1 for p, g in zip(preds, gold) if p["intent"] != g["intent"])
 
 
 def escalation_errors(preds: list[dict], gold: list[dict]) -> dict:

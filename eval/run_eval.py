@@ -45,13 +45,16 @@ def main() -> None:
     dev = load_golden(str(gdir / "golden_dev.jsonl"))
     test = load_golden(str(gdir / "golden_test.jsonl"))
 
-    grounder = build_grounder(cfg)
+    grounder = build_grounder(cfg, exclude_golden=True)
+    print(f"  [grounder] corpus={len(grounder.corpus)} threads (excluded {grounder.excluded_count} overlapping golden threads)")
     systems = {
         "trivial": lambda t: TrivialBaseline(majority_intent_from(dev)).predict(t),
         "simple": lambda t: SimpleBaseline(dev, grounder).predict(t),
     }
 
-    results = {"config": {"brand": cfg["brand"], "test_size": len(test)},
+    results = {"config": {"brand": cfg["brand"], "test_size": len(test),
+                          "grounder_corpus_size": len(grounder.corpus),
+                          "grounder_excluded_golden": grounder.excluded_count},
                "systems": {}}
 
     for name, predict in systems.items():
@@ -61,7 +64,7 @@ def main() -> None:
 
     # LLM pipeline (cache or live key).
     try:
-        pipe = Pipeline(cfg, few_shot=load_few_shot(str(gdir / "golden_dev.jsonl")))
+        pipe = Pipeline(cfg, few_shot=load_few_shot(str(gdir / "golden_dev.jsonl")), grounder=grounder)
         llm_preds = []
         cache_misses = 0
         for e in test:
@@ -101,25 +104,32 @@ def main() -> None:
         results["systems"]["llm"] = {"offline": True, "note": str(e)}
         print("  [llm] SKIPPED — no API key and no cache. Set OPENAI_API_KEY and re-run.")
 
-    # Failure analysis on the simple baseline
+    # Failure analysis on the simple baseline (compute true total count BEFORE slicing!)
     simple_preds = results["systems"]["simple"]["predictions"]
-    intent_err = failure_analysis.intent_errors(simple_preds, test)
+    simple_total_err = failure_analysis.count_intent_errors(simple_preds, test)
+    intent_err = failure_analysis.intent_errors(simple_preds, test, limit=20)
     esc_err = failure_analysis.escalation_errors(simple_preds, test)
     failure_analysis.write_failures(intent_err, esc_err, [], str(REPO_ROOT / "results" / "failures_simple.json"))
     results["failure_analysis_simple"] = {
-        "intent_error_count": len(intent_err), "false_auto_handle": len(esc_err["false_auto_handle"]),
+        "intent_error_count": simple_total_err,
+        "examples_saved": len(intent_err),
+        "false_auto_handle": len(esc_err["false_auto_handle"]),
         "false_escalate": len(esc_err["false_escalate"]),
     }
 
     # Failure analysis on the LLM pipeline
     if "llm" in results["systems"] and not results["systems"]["llm"].get("offline"):
         llm_preds = results["systems"]["llm"]["predictions"]
-        llm_intent_err = failure_analysis.intent_errors(llm_preds, test)
+        llm_total_err = failure_analysis.count_intent_errors(llm_preds, test)
+        llm_intent_err = failure_analysis.intent_errors(llm_preds, test, limit=20)
         llm_esc_err = failure_analysis.escalation_errors(llm_preds, test)
         failure_analysis.write_failures(llm_intent_err, llm_esc_err, [], str(REPO_ROOT / "results" / "failures_llm.json"))
         results["failure_analysis_llm"] = {
-            "intent_error_count": len(llm_intent_err), "false_auto_handle": len(llm_esc_err["false_auto_handle"]),
+            "intent_error_count": llm_total_err,
+            "examples_saved": len(llm_intent_err),
+            "false_auto_handle": len(llm_esc_err["false_auto_handle"]),
             "false_escalate": len(llm_esc_err["false_escalate"]),
+            "cache_misses": cache_misses,
         }
 
     out_path = REPO_ROOT / "results" / "results.json"

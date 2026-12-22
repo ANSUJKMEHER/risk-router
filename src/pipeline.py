@@ -22,11 +22,11 @@ from src.taxonomy import LABELS
 
 
 class Pipeline:
-    def __init__(self, cfg: dict | None = None, few_shot: list[dict] | None = None):
+    def __init__(self, cfg: dict | None = None, few_shot: list[dict] | None = None, grounder: Grounder | None = None):
         self.cfg = cfg or load_config()
         cache_dir = self.cfg["data"]["cache_dir"]
         self.agent = LLMClient(self.cfg["llm"], cache_dir, role="agent")
-        self.grounder = Grounder(self.cfg["data"]["processed_path"], k=self.cfg["grounding"]["k"])
+        self.grounder = grounder or Grounder(self.cfg["data"]["processed_path"], k=self.cfg["grounding"]["k"])
         self.few_shot = few_shot or []
         self.escalation_rules = self.cfg["escalation"]
         # Confidence threshold for abstention

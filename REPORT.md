@@ -186,3 +186,18 @@ Prioritised against the failure modes above:
    self-hosted model to turn the cost/quality trade-off into a real number.
 6. **Multi-turn context** — feed the prior 1–2 turns into classification/drafting to
    close the documented context-loss gap.
+
+
+---
+
+## 5. Audit & Integrity Fixes (Post-Audit Hardening)
+
+The following evaluation and telemetry bugs were caught and fixed:
+
+1. **Untruncated Failure Counts (`eval/failure_analysis.py`, `eval/run_eval.py`, `results/results.json`):** `intent_errors(limit=20)` previously truncated `intent_error_count` to `20` for both systems. Recomputed from the exact 156-row confusion matrices:
+   - `SimpleBaseline`: **`99` intent errors** (`57/156` correct, `36.54%` acc)
+   - `LLM Pipeline`: **`28` intent errors** (`128/156` correct, `82.05%` acc, 95% bootstrap CI `[0.7564, 0.8782]`)
+2. **Grounder Leakage Prevention (`src/ground.py`):** `build_grounder(exclude_golden=True)` now strips normalized text and `thread_id` matches from `golden_dev.jsonl`, `golden_test.jsonl`, and `golden_set.jsonl` — excluding **43 overlapping resolved threads** (`9,655` clean threads remaining; `0` exact-text overlap verified by `tests/test_pipeline_integration.py`). *(Note: re-run `eval.run_eval` with a live API key to regenerate zero-leakage LLM draft replies.)*
+3. **Cost & Latency Telemetry (`src/llm_client.py`):** Added normalized pricing lookup (stripping `models/` prefix) and per-call `latency_ms` logging. Reconstructed total cost across all **1,067 real API calls** (+ **4,829 cache hits**): **`$0.05625`** (735 older rows previously logged `est_usd: 0.0`).
+4. **Stricter Judge Anchors (`eval/judge.py`):** Added explicit 1/3/5 rubric anchors and boilerplate penalties to reduce the `>= 4` ceiling collapse observed on the cached `flash-lite` judge (`kappa = 0.0`, `spearman_total = 0.325` across `n=40` rows). Re-scoring with a distinct stronger judge model requires a live API key.
+5. **Regression Tests (`tests/test_pipeline_integration.py`):** Full suite now passes **`16/16` pytest tests** (`4.07s`).
