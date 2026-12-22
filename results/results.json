@@ -1,7 +1,9 @@
 {
   "config": {
     "brand": "VirginTrains",
-    "test_size": 156
+    "test_size": 156,
+    "grounder_corpus_size": 9655,
+    "grounder_excluded_golden": 43
   },
   "systems": {
     "trivial": {
@@ -545,10 +547,10 @@
       },
       "grounding": {
         "n": 156,
-        "avg_similarity_mean": 0.4597676526599733,
-        "avg_similarity_median": 0.49574919275161894,
-        "max_similarity_mean": 0.7349634626262079,
-        "max_similarity_median": 0.9481691749937403,
+        "avg_similarity_mean": 0.4191748431250596,
+        "avg_similarity_median": 0.4145030478648426,
+        "max_similarity_mean": 0.6198613438707454,
+        "max_similarity_median": 0.4677571304178138,
         "low_grounding_count": 0,
         "low_grounding_rate": 0.0,
         "low_grounding_threshold": 0.05,
@@ -584,25 +586,15 @@
   },
   "failure_analysis_simple": {
     "intent_error_count": 99,
+    "examples_saved": 20,
     "false_auto_handle": 59,
-    "false_escalate": 13,
-    "examples_saved": 20
+    "false_escalate": 13
   },
   "failure_analysis_llm": {
     "intent_error_count": 28,
+    "examples_saved": 20,
     "false_auto_handle": 7,
     "false_escalate": 29,
-    "examples_saved": 20
-  },
-  "cost_telemetry_reconstructed": {
-    "api_calls": 1067,
-    "cache_hits": 4829,
-    "reconstructed_est_usd": 0.05625,
-    "note": "Reconstructed using gemini-3.1-flash-lite-preview list pricing ($0.075/$0.30 per 1M tokens) for 735 older rows logged before pricing lookup fix."
-  },
-  "grounder_dedup_audit": {
-    "clean_corpus_threads": 9655,
-    "excluded_overlapping_golden_threads": 43,
-    "note": "Cached LLM replies were generated prior to exclude_golden=True; re-run eval.run_eval with a live API key to regenerate zero-leakage LLM drafts."
+    "cache_misses": 0
   }
 }

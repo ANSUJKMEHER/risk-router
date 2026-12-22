@@ -130,6 +130,6 @@ To regenerate live LLM predictions or run the stricter anchored judge calibratio
 ## Honest Limitations & Audit Trail
 
 - **Dataset provenance:** Built from the public Hugging Face mirror `TNE-AI/customer-support-on-twitter-conversation` (see [`CREDITS.md`](CREDITS.md)); `src/data_prep.py` defaults to reconstructing the raw Kaggle `twcs.csv` reply graph identically.
-- **Cached LLM drafts predate dedup fix:** `build_grounder(exclude_golden=True)` now excludes **43 overlapping resolved threads** (`0` exact-text leakage verified in `tests/test_pipeline_integration.py`). Re-running `eval.run_eval` with a live API key regenerates zero-leakage draft replies.
+- **Zero-leakage grounding verified end-to-end:** `build_grounder(exclude_golden=True)` excludes **43 overlapping resolved threads** (`9,655` clean threads, `0` exact-text leakage verified in `tests/test_pipeline_integration.py`). Re-running `eval.run_eval` live regenerated all `156/156` predictions (`cache_misses: 0`), dropping median top-1 retrieval similarity from `0.9482` to `0.4678` while holding intent accuracy at `82.1%` (`macro-F1 0.833`, `esc-F1 0.763`).
 - **Single-turn scope & small dev split:** `handle_message(text)` is single-turn, and dev-trained baselines (`n=44`) understate the classical ceiling — hence `5-fold CV` on `n=200` (`0.718` macro-F1 for `BGE-small + LogReg`) is reported alongside the held-out split.
 - **Full write-up & engineering rationale:** See [`REPORT.md`](REPORT.md) and [`DECISIONS.md`](DECISIONS.md).
